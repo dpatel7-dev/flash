@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.2.1
+- On Windows, opening a link or a file now always works, even when the path has spaces or an `&` in it.
+
 ## 1.2.0
 - **Light or dark, set once for every app:** press **L** in pca (or `pca look light`, `pca look dark`, `pca look auto`). flash's window follows it.
 
