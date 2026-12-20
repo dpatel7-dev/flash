@@ -586,9 +586,12 @@ function installUrl(kind) {
   return `https://raw.githubusercontent.com/dpatel7-dev/flash/main/install.${kind}`;
 }
 function update() {
-  const url = installUrl('sh');
+  const win = process.platform === 'win32';
+  const url = installUrl(win ? 'ps1' : 'sh');
   out(`  Updating from ${url}`);
-  const r = spawnSync('sh', ['-c', `curl -fsSL "${url}" | sh`], { stdio: 'inherit' });
+  const r = win
+    ? spawnSync('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-Command', `irm ${url} | iex`], { stdio: 'inherit' })
+    : spawnSync('sh', ['-c', `curl -fsSL "${url}" | sh`], { stdio: 'inherit' });
   if (r.status !== 0) throw new Error('The update did not finish. Your current version still works.');
 }
 async function uninstall() {
@@ -597,10 +600,17 @@ async function uninstall() {
   if (MAC) Mac().stopAgent();
   let launcher = '';
   try { launcher = fs.readFileSync(path.join(root, 'launcher'), 'utf8').trim(); } catch { /* not from the installer */ }
-  fs.rmSync(path.join(root, 'app'), { recursive: true, force: true });
-  fs.rmSync(path.join(root, 'node'), { recursive: true, force: true });
+  gone(path.join(root, 'app'));
+  gone(path.join(root, 'node'));
   if (launcher && /flash(\.cmd)?$/.test(launcher)) fs.rmSync(launcher, { force: true });
   out(`  flash is uninstalled. ${dim(`Your decks are still in ${Deck.dir()} (delete that folder too if you don't want them).`)}`);
 }
 
+
+/** Delete a folder. Windows won't delete a program while it runs (this app's own node.exe, when it has
+ *  one): whatever is left goes a moment after it has finished. */
+function gone(dir) {
+  try { fs.rmSync(dir, { recursive: true, force: true }); return; } catch (e) { if (process.platform !== 'win32') throw e; }
+  require('child_process').spawn('cmd', ['/d', '/c', `ping -n 3 127.0.0.1 >nul & rmdir /s /q "${dir}"`], { detached: true, stdio: 'ignore', windowsHide: true, windowsVerbatimArguments: true }).unref();
+}
 module.exports = { main, HELP, parseTime, nudgeText, mostUrgent };

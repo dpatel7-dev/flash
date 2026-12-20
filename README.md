@@ -103,6 +103,7 @@ Your decks stay in `~/.flash` (delete it too if you don't want them).
 
 Plain Node.js (18 or newer), no dependencies. The window is a small web page served to this
 computer only (127.0.0.1, behind a secret). On a Mac, PDFs are read with macOS's own PDFKit and
-Word files with `textutil`. `npm test` runs the tests.
+Word files with `textutil`; on Windows and Linux flash reads Word (.docx), OpenDocument, RTF, web pages
+and PDFs itself (`src/read.js`, plain JavaScript). Scanned PDFs (pictures of pages) have no text to read. `npm test` runs the tests.
 
 MIT licence.

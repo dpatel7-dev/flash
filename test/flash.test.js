@@ -238,3 +238,30 @@ test('Learn mode: pick one of four first, then type it; a miss steps back', () =
   assert.equal(Quiz.learnStep(2, false, 'written'), 1);
   assert.deepEqual(Quiz.learnRound(d, { c0: 3, c1: 3, c2: 3, c3: 3, c4: 3, c5: 3 }), []);
 });
+
+test('reading notes without a Mac: Word, OpenDocument, RTF, web pages and PDFs', () => {
+  const Read = require('../src/read');
+  const F = (n) => path.join(__dirname, 'fixtures', n);
+  const want = ['The Water Cycle', 'Evaporation turns liquid water into vapour. Condensation forms clouds — and “precipitation” returns it.', 'Café, naïve, 42% of 3.5 km²', 'Transpiration from plants', 'Runoff into rivers'];
+  const lines = (t) => t.split('\n').map((l) => l.replace(/^[\s•]+/, '').trim()).filter(Boolean);
+  for (const f of ['notes.docx', 'notes.odt', 'notes.rtf', 'notes-chrome.pdf']) {
+    const got = lines(Read.text(F(f)));
+    for (const w of want) assert.ok(got.includes(w), `${f}: "${w}" (got ${JSON.stringify(got)})`);
+  }
+  // LibreOffice's PDF breaks the long line where the page did
+  const writer = Read.text(F('notes-writer.pdf')).replace(/\s+/g, ' ');
+  for (const w of want) assert.ok(writer.includes(w), `notes-writer.pdf: "${w}"`);
+  assert.strictEqual(Read.html('<p>a &amp; b</p><script>x()</script><li>c</li>'), 'a & b\n• c');
+  assert.strictEqual(Read.rtf('{\\rtf1{\\fonttbl{\\f0 Arial;}}\\f0 Hello\\par caf\\\'e9 \\u8212- ok}'), 'Hello\ncafé — ok');
+  // a font's own map from codes to letters (ToUnicode), with two-byte codes and ranges
+  const c = Read.cmap('1 begincodespacerange <0000> <FFFF> endcodespacerange 2 beginbfchar <0003> <0020> <0024> <0041> endbfchar 1 beginbfrange <0044> <0046> <0061> endbfrange');
+  assert.strictEqual(c.bytes, 2);
+  assert.deepStrictEqual(['0003', '0024', '0045'].map((k) => c.map.get(k)), [' ', 'A', 'b']);
+  // and friendly words for what it can't read
+  const bad = path.join(TMP, 'broken.pdf');
+  fs.writeFileSync(bad, 'not a pdf');
+  assert.throws(() => Read.text(bad), /couldn't read broken\.pdf/);
+  const doc = path.join(TMP, 'old.doc');
+  fs.writeFileSync(doc, 'x');
+  assert.throws(() => Read.text(doc), /old Word file/);
+});

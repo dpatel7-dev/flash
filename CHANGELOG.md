@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.0
+- **Notes from Word files and PDFs on Windows (and Linux).** `flash make notes.pdf` (or a .docx, .odt, .rtf or web page) reads the text itself now, instead of needing a Mac. Scanned PDFs (pictures of pages) still have no text to read.
+- Windows: `flash update` works (it used the Mac's way), and uninstalling finishes even when flash has its own copy of Node.
+
 ## 1.2.1
 - On Windows, opening a link or a file now always works, even when the path has spaces or an `&` in it.
 

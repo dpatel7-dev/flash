@@ -18,19 +18,24 @@ async function ready() {
   return { ok: true, model };
 }
 
-/** The text of your notes: plain text, Markdown, Word, RTF, web pages; PDFs on a Mac. */
+/** The text of your notes: plain text, Markdown, Word, OpenDocument, RTF, web pages and PDFs. */
 function readNotes(file) {
   const ext = path.extname(file).toLowerCase();
   if (!fs.existsSync(file)) throw new Error(`Can't find ${file}`);
+  // (not on a Mac: flash reads them itself)
+  if (!MAC && ['.pdf', '.docx', '.odt', '.rtf', '.html', '.htm', '.doc'].includes(ext)) {
+    const t = require('./read').text(file);
+    if (!t.trim()) throw new Error(ext === '.pdf' ? 'That PDF has no text flash can read (it may be scanned pictures of pages).' : `${path.basename(file)} has no text in it.`);
+    return t;
+  }
   if (ext === '.pdf') {
-    if (!MAC) throw new Error('Reading PDFs needs a Mac. Copy the text out of it into a .txt file instead.');
     const r = spawnSync('osascript', ['-l', 'JavaScript', '-e', 'ObjC.import("PDFKit"); function run(a){ var d = $.PDFDocument.alloc.initWithURL($.NSURL.fileURLWithPath(a[0])); return d.isNil() ? "" : ObjC.unwrap(d.string); }', file], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, timeout: 60000 });
     const t = String(r.stdout || '').trim();
     if (!t) throw new Error("That PDF has no text flash can read (it may be scanned pictures of pages).");
     return t;
   }
   if (['.docx', '.doc', '.rtf', '.rtfd', '.odt', '.html', '.htm', '.webarchive'].includes(ext)) {
-    if (!MAC) throw new Error(`Reading ${ext} files needs a Mac. Save it as a .txt file instead.`);
+    if (!MAC) throw new Error(`flash can read ${ext} files on a Mac. Save it as a .txt file instead.`);
     const r = spawnSync('textutil', ['-convert', 'txt', '-stdout', file], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, timeout: 60000 });
     if (r.status !== 0) throw new Error(`flash couldn't read ${path.basename(file)}.`);
     return String(r.stdout);
